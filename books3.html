@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Book Collection</title>
+
+<style>
+        :root {
+            --primary: #00b4d8;
+            --light-sky: #90e0ef;
+            --accent: #0077b6;
+            --success: #06d6a0;
+            --bg: #f0f9ff;
+            --card: #ffffff;
+            --text: #023e8a;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+        .container { max-width: 1100px; margin: auto; padding: 20px; }
+        .hidden { display: none !important; }
+        #login-page { 
+            height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
+        }
+        .login-card { 
+            background: rgba(255, 255, 255, 0.95); padding: 40px; border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0, 119, 182, 0.2); width: 320px; text-align: center;
+        }
+        nav { 
+            background: white; padding: 15px 5%; display: flex; justify-content: space-between; 
+            align-items: center; box-shadow: 0 4px 12px rgba(0, 180, 216, 0.1); position: sticky; top: 0; z-index: 100;
+        }
+        nav a { margin-left: 20px; text-decoration: none; color: #555; font-weight: 600; cursor: pointer; }
+        nav a:hover { color: var(--primary); }
+        .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 25px; margin-top: 20px; }
+        .book-card { 
+            background: var(--card); padding: 15px; border-radius: 15px; text-align: center;
+            transition: 0.3s; border: 1px solid rgba(0, 180, 216, 0.1); cursor: pointer;
+        }
+        .book-card:hover { transform: translateY(-10px); box-shadow: 0 20px 25px rgba(0, 180, 216, 0.15); }
+        .book-card img { width: 100%; height: 280px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; background: #eee; }
+        .price { color: var(--accent); font-size: 1.3rem; font-weight: 800; margin: 10px 0; }
+
+    
+        .detail-view { 
+            display: flex; gap: 50px; background: white; padding: 40px; border-radius: 24px; 
+            box-shadow: 0 10px 40px rgba(0, 119, 182, 0.05); align-items: flex-start; flex-wrap: wrap; margin-top: 20px;
+        }
+        .detail-view img { width: 350px; height: auto; border-radius: 15px; box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        .detail-info { flex: 1; min-width: 300px; }
+
+    
+        input { width: 100%; padding: 14px; margin-bottom: 15px; border: 2px solid #e0f2fe; border-radius: 10px; box-sizing: border-box; }
+        button { padding: 14px 28px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; transition: 0.3s; }
+        .btn-main { background: linear-gradient(to right, #00b4d8, #0077b6); color: white; width: 100%; }
+        .btn-pay { background: var(--success); color: white; width: 100%; font-size: 1.2rem; margin-top: 20px; }
+        .btn-pay:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-dl { background: var(--primary); color: white; padding: 8px 16px; font-size: 0.85rem; }
+        .history-card { background: white; padding: 25px; border-radius: 15px; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; background: #f0f9ff; color: var(--accent); }
+        td { padding: 18px 15px; border-bottom: 1px solid #e0f2fe; }
+    </style>
+<div id="login-page">
+    <div class="login-card">
+        <h2>Login</h2>
+        <input id="userInput" placeholder="Username">
+        <input id="passInput" type="password" placeholder="Password">
+        <button class="btn-main" onclick="handleLogin()">Login</button>
+    </div>
+</div>
+
+<div id="main-app" class="hidden">
+
+<nav>
+<div><b>BOOK HUB</b></div>
+<div>
+<a onclick="showSection('store')">Browse</a>
+<a onclick="showSection('cart')">Cart (<span id="cart-count">0</span>)</a>
+<a onclick="showSection('history')">Purchases</a>
+<a onclick="location.reload()">Logout</a>
+</div>
+</nav>
+
+<div class="container">
+
+<div id="store-sec">
+<h1>Books</h1>
+<div id="book-grid" class="book-grid"></div>
+</div>
+
+
+<div id="detail-sec" class="hidden">
+<button onclick="showSection('store')">Back</button>
+<div id="detail-content"></div>
+</div>
+
+
+<div id="cart-sec" class="hidden">
+<h1>My Cart</h1>
+<div id="cart-container" class="book-grid"></div>
+<h2>Total: $<span id="cart-total">0</span>.00</h2>
+<button class="btn-pay" onclick="checkoutCart()">Checkout</button>
+</div>
+
+
+<div id="history-sec" class="hidden">
+<h1>History</h1>
+<p>Total Spent: $<span id="total-spent">0</span>.00</p>
+<div id="history-list"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+const books = [
+{ id: 1, title: "Harry Potter", price: 25, img: "Screenshot 2026-02-23 113315.png"},
+            { id: 2, title: "Science and the Sacred ", price: 30, img: "Screenshot 2026-02-23 113839.png" },
+            { id: 3, title: "The Science of Sciences", price: 22, img: "Screenshot 2026-02-23 113817.png" },
+            { id: 4, title: "My Big Book Of Science", price: 18, img: "Screenshot 2026-02-23 113806.png" },
+            { id: 5, title: "How To Solve Your Own Murder", price: 40, img: "Screenshot 2026-02-23 113702.png"},
+            { id: 6, title: "True Crime Stories", price: 15, img: "Screenshot 2026-02-23 113640.png" },
+            { id: 7, title: "MURDER MYSTRY", price: 12, img: "Screenshot 2026-02-23 113613.png" },
+            { id: 8, title: "Murder Mystry(Boxed Set)", price: 35, img: "Screenshot 2026-02-23 113557.png" },
+            { id: 9, title: "A Question of time", price: 28, img: "Screenshot 2026-02-23 113533.png" },
+            { id: 10, title: "Belive in Your Self", price: 20, img: "Screenshot 2026-02-23 113422.png" },
+            { id: 11, title: "The Secrete Garden", price: 45, img: "Screenshot 2026-02-23 113402.png" },
+            { id: 12, title: "Harry Potter(The Complete Collection)", price: 32, img: "Screenshot 2026-02-23 113337.png" }
+];
+
+let cart = [];
+let history = [];
+let totalSpent = 0;
+
+function handleLogin(){
+if(
+document.getElementById("userInput").value==="mca" &&
+document.getElementById("passInput").value==="1289"
+){
+document.getElementById("login-page").classList.add("hidden");
+document.getElementById("main-app").classList.remove("hidden");
+renderStore();
+}
+else{
+alert("Invalid login");
+}
+}
+
+function renderStore(){
+const grid=document.getElementById("book-grid");
+grid.innerHTML=books.map(b=>`
+<div class="book-card" onclick="showBookDetail(${b.id})">
+<img src="${b.img}">
+<h3>${b.title}</h3>
+<p>$${b.price}.00</p>
+</div>
+`).join("");
+}
+
+function showBookDetail(id){
+const b=books.find(x=>x.id===id);
+showSection('detail');
+
+document.getElementById("detail-content").innerHTML=`
+<div class="book-card">
+<img src="${b.img}">
+<h2>${b.title}</h2>
+<h3>$${b.price}.00</h3>
+<button class="btn-main" onclick="addToCart(${b.id})">Add To Cart</button>
+<button class="btn-pay" onclick="buyNow(${b.id})">Buy Now</button>
+</div>
+`;
+}
+
+function addToCart(id){
+const b=books.find(x=>x.id===id);
+cart.push(b);
+updateCart();
+alert("Added to cart");
+}
+
+function updateCart(){
+document.getElementById("cart-count").innerText=cart.length;
+
+const container=document.getElementById("cart-container");
+
+if(cart.length===0){
+container.innerHTML="<p>Cart is empty</p>";
+document.getElementById("cart-total").innerText=0;
+return;
+}
+
+let total=0;
+
+container.innerHTML=cart.map((item,index)=>{
+total+=item.price;
+return `
+<div class="book-card">
+<img src="${item.img}">
+<h3>${item.title}</h3>
+<p>$${item.price}.00</p>
+<button onclick="removeItem(${index})">Remove</button>
+</div>
+`;
+}).join("");
+
+document.getElementById("cart-total").innerText=total;
+}
+
+function removeItem(i){
+cart.splice(i,1);
+updateCart();
+}
+
+function checkoutCart(){
+if(cart.length===0) return;
+
+const date=new Date().toLocaleDateString();
+
+cart.forEach(item=>{
+history.push({date,title:item.title,price:item.price});
+totalSpent+=item.price;
+});
+
+cart=[];
+updateCart();
+updateHistory();
+showSection('history');
+}
+
+function buyNow(id){
+const b=books.find(x=>x.id===id);
+const date=new Date().toLocaleDateString();
+history.push({date,title:b.title,price:b.price});
+totalSpent+=b.price;
+updateHistory();
+showSection('history');
+}
+
+function updateHistory(){
+document.getElementById("total-spent").innerText=totalSpent;
+
+document.getElementById("history-list").innerHTML=
+history.map(h=>`
+<p>${h.date} - ${h.title} - $${h.price}.00 
+<button onclick="alert('Downloading...')">Download</button></p>
+`).join("");
+}
+
+function showSection(id){
+["store","detail","cart","history"].forEach(sec=>{
+document.getElementById(sec+"-sec").classList.add("hidden");
+});
+document.getElementById(id+"-sec").classList.remove("hidden");
+}
+
+</script>
+
+</body>
+</html>
